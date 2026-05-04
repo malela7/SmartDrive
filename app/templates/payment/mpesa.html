@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="min-height:calc(100vh - 200px);display:grid;place-items:center;padding:2rem var(--page-px)">
+  <div class="mpesa-card">
+    <div class="mpesa-header">
+      <div class="mpesa-wordmark">M-PESA</div>
+      <p style="font-size:.8rem;opacity:.75;margin:.25rem 0 0">Send Money Payment</p>
+      <div class="mpesa-amount-box">
+        <div class="mpesa-amount-label">Amount to Send</div>
+        <div class="mpesa-amount">KES {{ '{:,.0f}'.format(booking.total_amount) }}</div>
+        <div style="font-size:.78rem;opacity:.7;margin-top:.25rem">{{ booking.days }} day{{ 's' if booking.days>1 else '' }}{% if vehicle %} · {{ vehicle.name }}{% endif %}</div>
+      </div>
+    </div>
+
+    <div class="mpesa-body">
+
+      <!-- Booking dates -->
+      <div class="booking-timeline" style="margin-bottom:1.25rem">
+        <div class="bt-date"><div class="bt-day">{{ booking.start_date.strftime('%d') }}</div><div class="bt-month">{{ booking.start_date.strftime('%b %Y') }}</div></div>
+        <div class="bt-arrow"><i class="bi bi-arrow-right" style="color:var(--text-tertiary)"></i></div>
+        <div class="bt-date"><div class="bt-day">{{ booking.end_date.strftime('%d') }}</div><div class="bt-month">{{ booking.end_date.strftime('%b %Y') }}</div></div>
+      </div>
+
+      <div style="height:1px;background:var(--border);margin-bottom:1.5rem"></div>
+
+      <!-- Step 1 -->
+      <div style="background:rgba(0,166,81,.06);border:1px solid rgba(0,166,81,.25);border-radius:var(--r-md);padding:1rem;margin-bottom:1.5rem">
+        <p style="font-size:.78rem;font-weight:700;color:var(--c-mpesa-700);margin:0 0 .875rem;text-transform:uppercase;letter-spacing:.05em">
+          Step 1 — Send Money via M-Pesa
+        </p>
+
+        <div style="background:#fff;border:2px dashed rgba(0,166,81,.4);border-radius:var(--r-md);padding:.875rem 1rem;margin-bottom:.875rem;text-align:center">
+          <div style="font-size:.72rem;color:var(--text-tertiary);margin-bottom:.25rem">Send to this number</div>
+          <div style="font-size:1.75rem;font-weight:900;letter-spacing:.1em;color:var(--c-mpesa-700)">0725 136 053</div>
+          <button type="button" onclick="copyPhone()" style="margin-top:.5rem;background:none;border:1px solid rgba(0,166,81,.3);border-radius:var(--r-sm);padding:.25rem .75rem;font-size:.75rem;color:var(--c-mpesa-700);cursor:pointer" id="copyBtn">
+            <i class="bi bi-clipboard"></i> Copy Number
+          </button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--border);border-radius:var(--r-md);padding:.75rem 1rem;margin-bottom:.875rem">
+          <span style="font-size:.8125rem;color:var(--text-secondary)">Exact amount to send</span>
+          <span style="font-size:1rem;font-weight:800;color:var(--c-success-600)">KES {{ '{:,.0f}'.format(booking.total_amount) }}</span>
+        </div>
+
+        <ol style="margin:0;padding-left:1.2rem;font-size:.8125rem;color:var(--text-secondary);line-height:2">
+          <li>Open <strong>M-Pesa</strong> on your phone</li>
+          <li>Select <strong>Send Money</strong></li>
+          <li>Enter number: <strong>0725 136 053</strong></li>
+          <li>Enter amount: <strong>KES {{ '{:,.0f}'.format(booking.total_amount) }}</strong></li>
+          <li>Enter your <strong>M-Pesa PIN</strong> to confirm</li>
+          <li>You will receive an <strong>SMS with a transaction code</strong> e.g. <em>RGH4K2X9QP</em></li>
+        </ol>
+      </div>
+
+      <!-- Step 2 -->
+      <div style="background:rgba(13,110,253,.04);border:1px solid rgba(13,110,253,.2);border-radius:var(--r-md);padding:1rem;margin-bottom:1.5rem">
+        <p style="font-size:.78rem;font-weight:700;color:#1d4ed8;margin:0 0 .875rem;text-transform:uppercase;letter-spacing:.05em">
+          Step 2 — Enter Your M-Pesa Transaction Code
+        </p>
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="form-group" style="margin-bottom:.75rem">
+            <label class="form-label" style="font-size:.8125rem">Transaction Code <span class="required">*</span></label>
+            {{ form.transaction_code(
+                class="form-control" + (" is-invalid" if form.transaction_code.errors else ""),
+                placeholder="e.g. RGH4K2X9QP",
+                style="text-transform:uppercase;letter-spacing:.08em;font-weight:700;font-size:1rem"
+            ) }}
+            {% for e in form.transaction_code.errors %}
+              <div class="invalid-feedback">{{ e }}</div>
+            {% endfor %}
+            <p class="form-hint" style="font-size:.75rem">Found in the M-Pesa confirmation SMS after sending money.</p>
+          </div>
+
+          <div class="form-group" style="margin-bottom:1rem">
+            <label class="form-label" style="font-size:.8125rem">Your M-Pesa Phone Number <span class="required">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text" style="gap:.4rem">
+                <img src="https://flagcdn.com/w20/ke.png" alt="KE" width="18" style="border-radius:2px"/> +254
+              </span>
+              {{ form.phone(
+                  class="form-control" + (" is-invalid" if form.phone.errors else ""),
+                  placeholder="0712 345 678"
+              ) }}
+            </div>
+            {% for e in form.phone.errors %}
+              <div class="invalid-feedback">{{ e }}</div>
+            {% endfor %}
+            <p class="form-hint" style="font-size:.75rem">The number you sent money from — used to verify payment.</p>
+          </div>
+
+          <button type="submit" class="btn btn-mpesa btn-block btn-lg" id="payBtn">
+            <i class="bi bi-send-check-fill" id="payBtnIcon"></i>
+            <span id="payBtnText">Submit Payment</span>
+          </button>
+        </form>
+      </div>
+
+      <div style="text-align:center;margin-top:.5rem">
+        <a href="{{ url_for('user.booking_detail', booking_id=booking._id) }}" style="font-size:.8125rem;color:var(--text-secondary)">
+          <i class="bi bi-arrow-left" style="margin-right:.3rem"></i>Cancel and go back
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function copyPhone() {
+  navigator.clipboard.writeText('0725136053').then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.innerHTML = '<i class="bi bi-check-lg"></i> Copied!';
+    btn.style.background = 'rgba(0,166,81,.1)';
+    setTimeout(() => {
+      btn.innerHTML = '<i class="bi bi-clipboard"></i> Copy Number';
+      btn.style.background = 'none';
+    }, 2000);
+  });
+}
+
+document.querySelector('form').addEventListener('submit', function() {
+  const btn  = document.getElementById('payBtn');
+  const icon = document.getElementById('payBtnIcon');
+  const txt  = document.getElementById('payBtnText');
+  btn.disabled = true;
+  icon.className = 'bi bi-hourglass-split';
+  txt.textContent = 'Submitting…';
+});
+
+const txnInput = document.querySelector('input[name="transaction_code"]');
+if (txnInput) {
+  txnInput.addEventListener('input', function() {
+    const pos = this.selectionStart;
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    this.setSelectionRange(pos, pos);
+  });
+}
+</script>
+{% endblock %}

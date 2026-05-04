@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="min-height:calc(100vh - 200px);display:grid;place-items:center;padding:2rem var(--page-px)">
+  <div class="mpesa-card">
+    <div class="mpesa-header" style="text-align:center;padding:1.5rem">
+      <div class="mpesa-wordmark">M-PESA</div>
+      <p style="font-size:.8rem;opacity:.75;margin:.2rem 0 0">Payment Status</p>
+    </div>
+    <div class="mpesa-body" style="text-align:center">
+
+      {% if booking.payment_status == 'paid' %}
+      <!-- PAID -->
+      <div class="payment-status-circle psc-paid">
+        <i class="bi bi-check-circle-fill"></i>
+      </div>
+      <h3 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);margin:0 0 .5rem">Payment Confirmed ✅</h3>
+      <p style="font-size:.875rem;color:var(--text-secondary);margin:0 0 1.5rem;line-height:1.65">
+        Your M-Pesa payment has been verified. Your booking is now confirmed.
+      </p>
+
+      {% elif booking.payment_status == 'pending_payment' %}
+      <!-- PENDING VERIFICATION -->
+      <div class="payment-status-circle psc-pending">
+        <i class="bi bi-hourglass-split" style="animation:spin 2s linear infinite"></i>
+      </div>
+      <h3 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);margin:0 0 .5rem">Awaiting Verification ⏳</h3>
+      <p style="font-size:.875rem;color:var(--text-secondary);margin:0 0 1.5rem;line-height:1.65">
+        Your payment has been submitted. Our team will verify your M-Pesa transaction and confirm your booking shortly.
+      </p>
+      <div style="background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.3);border-radius:var(--r-md);padding:.875rem 1rem;margin-bottom:1.5rem;text-align:left;font-size:.8125rem;color:var(--text-secondary)">
+        <strong style="display:block;margin-bottom:.4rem">What happens next?</strong>
+        <ol style="margin:0;padding-left:1.2rem;line-height:2">
+          <li>Admin verifies your transaction code</li>
+          <li>Booking is marked as paid ✅</li>
+          <li>You receive a notification</li>
+        </ol>
+      </div>
+
+      {% elif booking.payment_status == 'failed' %}
+      <!-- FAILED / REJECTED -->
+      <div class="payment-status-circle psc-failed">
+        <i class="bi bi-x-circle-fill"></i>
+      </div>
+      <h3 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);margin:0 0 .5rem">Payment Rejected</h3>
+      <p style="font-size:.875rem;color:var(--text-secondary);margin:0 0 1.5rem;line-height:1.65">
+        Your transaction code could not be verified. Please check and try again, or contact support.
+      </p>
+
+      {% else %}
+      <!-- UNPAID -->
+      <div class="payment-status-circle psc-pending">
+        <i class="bi bi-phone-vibrate"></i>
+      </div>
+      <h3 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);margin:0 0 .5rem">Payment Not Yet Submitted</h3>
+      <p style="font-size:.875rem;color:var(--text-secondary);margin:0 0 1.5rem;line-height:1.65">
+        Please complete your payment and submit the transaction code.
+      </p>
+      {% endif %}
+
+      <!-- Booking summary -->
+      {% if vehicle %}
+      <div style="background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--r-md);padding:1rem;margin-bottom:1.5rem;text-align:left">
+        {% for label, val in [('Vehicle', vehicle.name),('Amount','KES {:,.0f}'.format(booking.total_amount)),('Duration',booking.days|string+' day'+('s' if booking.days>1 else ''))] %}
+        <div style="display:flex;justify-content:space-between;font-size:.8125rem;{{ 'margin-bottom:.5rem' if not loop.last else '' }}">
+          <span style="color:var(--text-secondary)">{{ label }}</span>
+          <span style="font-weight:600">{{ val }}</span>
+        </div>
+        {% endfor %}
+        {% if booking.mpesa_transaction_code %}
+        <div style="display:flex;justify-content:space-between;font-size:.8125rem;margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border)">
+          <span style="color:var(--text-secondary)">Transaction Code</span>
+          <span style="font-weight:700;letter-spacing:.06em">{{ booking.mpesa_transaction_code }}</span>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Action buttons -->
+      <div style="display:flex;flex-direction:column;gap:.5rem">
+        {% if booking.payment_status == 'paid' %}
+          <a href="{{ url_for('user.booking_detail', booking_id=booking._id) }}" class="btn btn-primary btn-block">View Booking</a>
+          <a href="{{ url_for('user.bookings') }}" class="btn btn-secondary btn-block">My Bookings</a>
+        {% elif booking.payment_status in ('unpaid', 'failed') %}
+          <a href="{{ url_for('payment.mpesa_pay', booking_id=booking._id) }}" class="btn btn-mpesa btn-block">
+            <i class="bi bi-arrow-repeat"></i> {% if booking.payment_status == 'failed' %}Retry Payment{% else %}Make Payment{% endif %}
+          </a>
+        {% else %}
+          <a href="{{ url_for('user.booking_detail', booking_id=booking._id) }}" class="btn btn-secondary btn-block">View Booking</a>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+{% endblock %}
